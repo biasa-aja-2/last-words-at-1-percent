@@ -59,6 +59,8 @@ def validate(line: str) -> None:
         raise ValueError("entry must not be whitespace-only")
     if "  " in line:
         raise ValueError("entry must not contain double spaces")
+    if " ." in line:
+        raise ValueError("entry must not have a space before the full stop")
     if not line.endswith("."):
         raise ValueError("entry must end with a full stop")
 
