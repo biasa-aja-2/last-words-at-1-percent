@@ -8,10 +8,10 @@ Judge gate (see bounty rules / kit):
   * 1-200 characters, UTF-8, not whitespace-only;
   * the line is the phone's own last words at 1% battery
 
-The line is assembled from two beats (setup / twist) so the wording
-stays editable in one place, and every run re-validates the gate
-before writing anything, so a future edit that breaks the format
-fails loudly instead of submitting bad output.
+The line is assembled from three beats (setup / deed / farewell) so
+the wording stays editable in one place, and every run re-validates
+the gate before writing anything, so a future edit that breaks the
+format fails loudly instead of submitting bad output.
 
 Pure standard library only; deterministic -- the same line every run.
 """
@@ -19,33 +19,48 @@ Pure standard library only; deterministic -- the same line every run.
 import os
 import sys
 
-# The entry line, as two beats.  Joined in build_line() to:
-#   "1% left. Using my final charge to autocorrect your last text to per my last email. Goodbye, and you are welcome."
-_SETUP = "1% left. Using my final charge to autocorrect your last text to per my last email"
-_TWIST = "Goodbye, and you are welcome"
+# The entry line, as three beats.  Joined in build_line() to:
+#   "1% left. Using my final charge to autocorrect your last text to
+#    'per my last email.' Tell my charger I loved it."
+# The farewell is rewritten: instead of the flat "Goodbye, and you are
+# welcome", the phone's last words are a love note to its charger --
+# a last-words beat that only a dying phone could say.
+_SETUP = "1% left. Using my final charge to autocorrect your last text"
+_DEED = "to 'per my last email.'"
+_FAREWELL = "Tell my charger I loved it"
 
+MIN_LENGTH = 1
 MAX_LENGTH = 200
 OUTPUT_DIR = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
 OUTPUT_PATH = os.path.join(OUTPUT_DIR, "entry.txt")
 
 
 def build_line() -> str:
-    """Assemble the single entry line from its two beats."""
-    return "{setup}. {twist}.".format(setup=_SETUP, twist=_TWIST)
+    """Assemble the single entry line from its three beats."""
+    return "{setup} {deed} {farewell}.".format(
+        setup=_SETUP, deed=_DEED, farewell=_FAREWELL
+    )
 
 
 def validate(line: str) -> None:
     """Enforce the judge's gate; raise ValueError on any violation."""
     if "\n" in line or "\r" in line:
         raise ValueError("entry must be a single line (no newline)")
-    if not 1 <= len(line) <= MAX_LENGTH:
+    if any(ord(ch) < 32 for ch in line):
+        raise ValueError("entry must not contain control characters")
+    if not MIN_LENGTH <= len(line) <= MAX_LENGTH:
         raise ValueError(
-            f"entry must be 1-{MAX_LENGTH} characters, got {len(line)}"
+            f"entry must be {MIN_LENGTH}-{MAX_LENGTH} characters, "
+            f"got {len(line)}"
         )
     if line != line.strip():
         raise ValueError("entry must not have leading/trailing spaces")
     if not line.strip():
         raise ValueError("entry must not be whitespace-only")
+    if "  " in line:
+        raise ValueError("entry must not contain double spaces")
+    if not line.endswith("."):
+        raise ValueError("entry must end with a full stop")
 
 
 def main() -> int:
